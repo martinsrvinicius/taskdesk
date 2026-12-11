@@ -760,6 +760,7 @@ export function MacDialog({ onClose, onImport }: { onClose: () => void; onImport
                 <Switch id="mac-auto" checked={auto.on} onCheckedChange={setAuto} />
               </div>
               {rows.some((m) => (m.platform ?? "mac") !== "windows") && <UseMacRow cw={cw} />}
+              <CaptchaOnComputerRow cw={cw} />
               {rows.some((m) => m.online) && <ClosingRow cw={cw} />}
               {onImport && rows.length > 0 && (
                 <div className="mrow set-row" data-tip={tr("Connectors and their keys, memory, your rules and git from your {cw} · I", { cw: cwT })}>
@@ -905,6 +906,33 @@ function UseMacRow({ cw }: { cw: string }) {
         {tr("Use my {cw} for tasks", { cw: tr(cw) })} <Kbd>U</Kbd>
       </span>
       <Segmented as="span" label={tr("Use my {cw} for tasks", { cw: tr(cw) })} value={mode ?? "off"} options={USE_MAC.map(([m, label]) => ({ value: m, label: tr(label) }))} onChange={pick} />
+    </div>
+  );
+}
+
+/** "Retry captchas on my computer" (server/prompts.ts): when the server browser hits a captcha or anti-bot check,
+ *  retry the page on the paired computer first while it is online. On by default. */
+function CaptchaOnComputerRow({ cw }: { cw: string }) {
+  const tr = useT();
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    void api.settings().then((v) => setOn(v.captchaOnComputer !== false)).catch(() => {});
+  }, []);
+  const toggle = useCallback((next: boolean) => {
+    const was = on;
+    record(t(next ? "Retry captchas on my {cw}: on" : "Retry captchas on my {cw}: off", { cw: t(cw) }), () => {
+      setOn(was);
+      return api.saveSettings({ captchaOnComputer: was });
+    });
+    setOn(next);
+    void api.saveSettings({ captchaOnComputer: next }).catch(() => {});
+  }, [on, cw]);
+  return (
+    <div className="mrow set-row" data-tip={tr("On (default): when the server browser hits a captcha or bot check and your {cw} is online, agents retry the page on your {cw} before asking you", { cw: tr(cw) })}>
+      <Label htmlFor="captcha-on-computer" className="set-label">
+        {tr("Retry captchas on my {cw}", { cw: tr(cw) })}
+      </Label>
+      <Switch id="captcha-on-computer" checked={on} onCheckedChange={toggle} />
     </div>
   );
 }
