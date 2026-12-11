@@ -394,7 +394,7 @@ export function ModelsPage({ onClose, onSaved, onSignIn }: { onClose: () => void
       ...(admin ? [{ label: tr('Remove'), danger: true, confirm: tr('Click again to remove'), run: () => removeProvider(p) }] : []),
     ];
     const count = models.filter((m) => m.provider === p.id).length;
-    const statusLine = [p.status, count && !/\bmodels?\b/i.test(p.status) ? (count === 1 ? tr('1 model') : tr('{n} models', { n: count })) : ''].filter(Boolean).join(' · ');
+    const statusLine = [p.status, p.ready && count && !/\bmodels?\b/i.test(p.status) ? (count === 1 ? tr('1 model') : tr('{n} models', { n: count })) : ''].filter(Boolean).join(' · ');
     const checking = !p.ready && checkingIds.includes(p.id);
     return (
       <ProviderCard
